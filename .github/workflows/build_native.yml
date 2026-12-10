@@ -55,6 +55,8 @@ jobs:
           cp -a "$TEMPLATE/." "$PLUGIN/"
           rm -rf "$BUILDROOT/plugin_src/plugin_template"
 
+          sed -i 's/^LIBS[[:space:]]*:=.*/& -lScePad -lSceUserService/' "$PLUGIN/Makefile"
+
           cp "$GITHUB_WORKSPACE/plugin_src/wwii_control/source/main.c/main.c" "$PLUGIN/source/main.c"
 
           echo "BUILDROOT=$BUILDROOT" >> "$GITHUB_ENV"
@@ -63,8 +65,10 @@ jobs:
         run: |
           set -e
           make -C "$BUILDROOT"
+
           echo "=== GENERATED PRX FILES ==="
           find "$BUILDROOT/bin/plugins" -type f -name '*.prx' -print
+
           test -f "$BUILDROOT/bin/plugins/prx_final/wwii_control.prx"
 
       - name: Upload PRX
