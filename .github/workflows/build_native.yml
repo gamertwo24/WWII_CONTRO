@@ -14,31 +14,16 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Inspect project structure
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld llvm make curl jq
-
-      - name: Download OpenOrbis Toolchain
-        run: |
-          set -e
-          curl -fsSL https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/latest -o release.json
-          URL=$(jq -r '[.assets[] | select(.name | endswith(".tar.gz"))][0].browser_download_url // empty' release.json)
-          test -n "$URL"
-          mkdir -p "$RUNNER_TEMP/OpenOrbis"
-          curl -fL "$URL" -o toolchain.tar.gz
-          tar -xzf toolchain.tar.gz -C "$RUNNER_TEMP/OpenOrbis"
-          TOOLCHAIN=$(find "$RUNNER_TEMP/OpenOrbis" -name link.x -type f -print -quit | xargs dirname)
-          test -n "$TOOLCHAIN"
-          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
-
-      - name: Download GoldHEN SDK
-        run: |
-          git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git "$RUNNER_TEMP/GoldHEN_SDK"
-          echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_SDK" >> "$GITHUB_ENV"
-
-      - name: Check project files
-        run: |
+          echo "=== ROOT DIRECTORY ==="
           pwd
           ls -la
-          find . -maxdepth 4 -name Makefile -print
+          echo "=== ROOT MAKEFILE ==="
+          find Makefile -maxdepth 2 -type f -print -exec cat {} \;
+          echo "=== PLUGIN MAKEFILE ==="
+          find plugin_src -maxdepth 4 -type f -name Makefile -print -exec cat {} \;
+          echo "=== NATIVE FILES ==="
+          find native -maxdepth 4 -type f -print
+          echo "=== SOURCE FILES ==="
+          find common plugin_src -maxdepth 4 -type f -print
