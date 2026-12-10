@@ -9,21 +9,25 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
-
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Inspect project structure
+      - name: Inspect all source files
         run: |
-          echo "=== ROOT DIRECTORY ==="
-          pwd
-          ls -la
           echo "=== ROOT MAKEFILE ==="
-          find Makefile -maxdepth 2 -type f -print -exec cat {} \;
+          cat Makefile/Makefile
           echo "=== PLUGIN MAKEFILE ==="
-          find plugin_src -maxdepth 4 -type f -name Makefile -print -exec cat {} \;
-          echo "=== NATIVE FILES ==="
-          find native -maxdepth 4 -type f -print
-          echo "=== SOURCE FILES ==="
-          find common plugin_src -maxdepth 4 -type f -print
+          cat plugin_src/wwii_control/Makefile/Makefile
+          echo "=== MAIN C ==="
+          cat plugin_src/wwii_control/source/main.c/main.c
+          echo "=== PLUGIN COMMON C ==="
+          cat plugin_src/wwii_control/source/plugin_common.c/plugin_common.c
+          echo "=== COMMON HEADER ==="
+          cat common/plugin_common.h/plugin_common.h
+          echo "=== COMMON C ==="
+          cat common/plugin_common.c/plugin_common.c
+          echo "=== NATIVE C ==="
+          cat native/wwii_control.c
+          echo "=== ALL PROJECT FILES ==="
+          find . -not -path './.git/*' -type f -print
