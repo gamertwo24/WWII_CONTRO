@@ -1,3 +1,4 @@
+
 name: Build WWII CONTROL
 
 on:
@@ -15,25 +16,30 @@ jobs:
 
       - name: Install GSC Tool
         run: |
-          URL=$(curl -s https://api.github.com/repos/xensik/gsc-tool/releases/latest | jq -r '.assets[] | select(.name=="linux-amd64-release.tar.gz") | .browser_download_url')
-          curl -L "$URL" -o gsc-tool.tar.gz
+          set -e
+          URL=$(curl -fsSL https://api.github.com/repos/xensik/gsc-tool/releases/latest | jq -r '.assets[] | select(.name=="linux-amd64-release.tar.gz") | .browser_download_url')
+          test -n "$URL"
+          curl -fL "$URL" -o gsc-tool.tar.gz
           mkdir compiler
           tar -xzf gsc-tool.tar.gz -C compiler
-          find compiler -type f -name 'gsc-tool' -exec chmod +x {} \;
+          COMPILER=$(find compiler -type f -name 'gsc-tool' -print -quit)
+          test -n "$COMPILER"
+          chmod +x "$COMPILER"
+          echo "COMPILER=$COMPILER" >> "$GITHUB_ENV"
 
-      - name: Compile WWII script
+      - name: Compile WWII CONTROL
         run: |
-          find compiler -type f -name 'gsc-tool' -exec {} -m comp -g s2 -s ps4 ./wwii_control.gsc \;
-
-      - name: Find compiled files
-        run: |
-          find . -type f \( -name "*.gscbin" -o -name "*.bin" \) -print
+          set -e
+          SRC=$(find . -type f -iname 'wwii_control.gsc' -print -quit)
+          test -n "$SRC"
+          echo "Quelle gefunden: $SRC"
+          "$COMPILER" -m comp -g s2 -s ps4 "$SRC"
+          echo "Kompilierte Dateien:"
+          find . -type f -name '*.gscbin' -print
 
       - name: Upload compiled files
         uses: actions/upload-artifact@v4
         with:
           name: WWII-CONTROL
-          path: |
-            **/*.gscbin
-            **/*.bin
-          if-no-files-found: warn
+          path: '**/*.gscbin'
+          if-no-files-found: error
