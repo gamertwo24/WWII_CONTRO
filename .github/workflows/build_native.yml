@@ -46,10 +46,11 @@ jobs:
             "$RUNNER_TEMP/GoldHEN_SDK"
           echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_SDK" >> "$GITHUB_ENV"
 
-      - name: Build WWII CONTROL
-        run: |
-          set -e
-          make
+      -- name: Check project files
+  run: |
+    pwd
+    ls -la
+    find . -maxdepth 3 -name Makefile -print
           find bin/plugins -type f -name '*.prx' -print
           test -n "$(find bin/plugins -type f -name '*.prx' -print -quit)"
 
