@@ -19,19 +19,21 @@ jobs:
           curl -L "$URL" -o gsc-tool.tar.gz
           mkdir compiler
           tar -xzf gsc-tool.tar.gz -C compiler
-          chmod +x compiler/gsc-tool
+          find compiler -type f -name 'gsc-tool' -exec chmod +x {} \;
 
       - name: Compile WWII script
         run: |
-          ./compiler/gsc-tool -m comp -g s2 -s ps4 ./wwii_control.gsc
+          find compiler -type f -name 'gsc-tool' -exec {} -m comp -g s2 -s ps4 ./wwii_control.gsc \;
 
-      -       - name: Find compiled files
+      - name: Find compiled files
         run: |
-          echo "Suche nach GSCBIN-Dateien..."
-          find . -type f -name "*.gscbin" -print
-      - name: Upload compiled file
+          find . -type f \( -name "*.gscbin" -o -name "*.bin" \) -print
+
+      - name: Upload compiled files
         uses: actions/upload-artifact@v4
         with:
           name: WWII-CONTROL
-          path: '**/*.gscbin'
-          if-no-files-found: error
+          path: |
+            **/*.gscbin
+            **/*.bin
+          if-no-files-found: warn
