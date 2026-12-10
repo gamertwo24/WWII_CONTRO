@@ -9,31 +9,67 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Inspect all source files
+      - name: Install dependencies
         run: |
-          echo "=== ROOT MAKEFILE ==="
-          cat Makefile/Makefile
-          echo "=== PLUGIN MAKEFILE ==="
-          cat plugin_src/wwii_control/Makefile/Makefile
-          echo "=== MAIN C ==="
-          cat plugin_src/wwii_control/source/main.c/main.c
-          echo "=== PLUGIN COMMON C ==="
-          cat plugin_src/wwii_control/source/plugin_common.c/plugin_common.c
-          echo "=== COMMON HEADER ==="
-          cat common/plugin_common.h/plugin_common.h
-          echo "=== COMMON C ==="
-          cat common/plugin_common.c/plugin_common.c
-          echo "=== NATIVE C ==="
-          cat native/wwii_control.c
-          echo "=== ALL PROJECT FILES ==="
-          find . -not -path './.git/*' -type f -print
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make curl jq
+
+      - name: Download OpenOrbis Toolchain
+        run: |
+          set -e
+          curl -fsSL https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/latest -o release.json
+          URL=$(jq -r '[.assets[] | select(.name | endswith(".tar.gz"))][0].browser_download_url // empty' release.json)
+          test -n "$URL"
+          mkdir -p "$RUNNER_TEMP/OpenOrbis"
+          curl -fL "$URL" -o toolchain.tar.gz
+          tar -xzf toolchain.tar.gz -C "$RUNNER_TEMP/OpenOrbis"
+          TOOLCHAIN=$(find "$RUNNER_TEMP/OpenOrbis" -name link.x -type f -print -quit | xargs dirname)
+          test -n "$TOOLCHAIN"
+          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+
+      - name: Download GoldHEN SDK
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git "$RUNNER_TEMP/GoldHEN_SDK"
+          echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_SDK" >> "$GITHUB_ENV"
+
+      - name: Prepare official plugin template
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_Repository.git "$RUNNER_TEMP/GoldHEN_Repository"
+
+          BUILDROOT="$RUNNER_TEMP/buildroot"
+          TEMPLATE="$RUNNER_TEMP/GoldHEN_Repository/plugin_src/plugin_template"
+          PLUGIN="$BUILDROOT/plugin_src/wwii_control"
+
+          mkdir -p "$BUILDROOT/plugin_src"
+          cp "$RUNNER_TEMP/GoldHEN_Repository/Makefile" "$BUILDROOT/Makefile"
+          cp -a "$RUNNER_TEMP/GoldHEN_Repository/common" "$BUILDROOT/common"
+
+          mkdir -p "$PLUGIN"
+          cp -a "$TEMPLATE/." "$PLUGIN/"
+          rm -rf "$BUILDROOT/plugin_src/plugin_template"
+
+          cp "$GITHUB_WORKSPACE/plugin_src/wwii_control/source/main.c/main.c" "$PLUGIN/source/main.c"
+
+          echo "BUILDROOT=$BUILDROOT" >> "$GITHUB_ENV"
+
+      - name: Build WWII CONTROL
+        run: |
+          set -e
+          make -C "$BUILDROOT"
+          echo "=== GENERATED PRX FILES ==="
+          find "$BUILDROOT/bin/plugins" -type f -name '*.prx' -print
+          test -f "$BUILDROOT/bin/plugins/prx_final/wwii_control.prx"
+
       - name: Upload PRX
         uses: actions/upload-artifact@v4
         with:
           name: WWII-CONTROL-PRX
-          path: /home/runner/work/_temp/buildroot/bin/plugins/prx_final/*.prx
+          path: ${{ runner.temp }}/buildroot/bin/plugins/prx_final/wwii_control.prx
           if-no-files-found: error
