@@ -53,6 +53,7 @@ jobs:
 
           mkdir -p "$PLUGIN"
           cp -a "$TEMPLATE/." "$PLUGIN/"
+          cp "$GITHUB_WORKSPACE/plugin_src/wwii_control/Makefile" "$PLUGIN/Makefile"
           rm -rf "$BUILDROOT/plugin_src/plugin_template"
 
           cp "$GITHUB_WORKSPACE/plugin_src/wwii_control/source/main.c/main.c" "$PLUGIN/source/main.c"
